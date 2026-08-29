@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard de Vendas - XPTO</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-color: #0d1117;
+      --card-bg: #161b22;
+      --card-border: #30363d;
+      --text-primary: #f0f6fc;
+      --text-secondary: #8b949e;
+      --accent-green: #238636;
+      --accent-green-bright: #2ea043;
+      --accent-green-glow: rgba(46, 160, 67, 0.2);
+      --accent-blue: #388bfd;
+      --accent-purple: #8957e5;
+      --accent-yellow: #d29922;
+      --table-hover: #21262d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-primary);
+      padding: 2rem;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    header h1::before {
+      content: '';
+      display: inline-block;
+      width: 12px;
+      height: 24px;
+      background-color: var(--accent-green-bright);
+      border-radius: 4px;
+    }
+
+    .badge {
+      background-color: var(--accent-green-glow);
+      color: var(--accent-green-bright);
+      padding: 0.35rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid var(--accent-green-bright);
+    }
+
+    /* KPIs Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .kpi-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent-green-bright);
+    }
+
+    .kpi-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background-color: var(--accent-green-bright);
+    }
+
+    .kpi-title {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .kpi-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--accent-green-bright);
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    /* Charts Section */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 992px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .chart-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chart-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .chart-container {
+      position: relative;
+      width: 100%;
+      flex-grow: 1;
+      min-height: 300px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Table Section */
+    .table-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .table-container {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    th {
+      background-color: #0d1117;
+      color: var(--text-secondary);
+      font-weight: 600;
+      padding: 0.85rem 1rem;
+      border-bottom: 2px solid var(--card-border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--card-border);
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    tbody tr {
+      transition: background-color 0.15s ease;
+    }
+
+    tbody tr:hover {
+      background-color: var(--table-hover);
+    }
+
+    /* Tag styles inside table */
+    .pay-tag {
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      display: inline-block;
+    }
+
+    .pay-pix {
+      background-color: rgba(46, 160, 67, 0.15);
+      color: #3fb950;
+      border: 1px solid rgba(46, 160, 67, 0.3);
+    }
+
+    .pay-card {
+      background-color: rgba(56, 139, 253, 0.15);
+      color: #58a6ff;
+      border: 1px solid rgba(56, 139, 253, 0.3);
+    }
+
+    .pay-cash {
+      background-color: rgba(210, 153, 34, 0.15);
+      color: #d29922;
+      border: 1px solid rgba(210, 153, 34, 0.3);
+    }
+
+    .text-green {
+      color: var(--accent-green-bright);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div>
+        <h1>Dashboard Executivo de Vendas</h1>
+      </div>
+      <span class="badge">XPTO Soluções</span>
+    </header>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-title">Total Faturado</span>
+        <div class="kpi-value" id="kpi-total">R$ 1.538,05</div>
+        <div class="kpi-sub">↑ Faturamento Líquido Consolidado</div>
+      </div>
+
+      <div class="kpi-card">
+        <span class="kpi-title">Ticket Médio Geral</span>
+        <div class="kpi-value" id="kpi-ticket">R$ 153,81</div>
+        <div class="kpi-sub">Média por Transação de Venda</div>
+      </div>
+
+      <div class="kpi-card">
+        <span class="kpi-title">Quantidade Total de Vendas</span>
+        <div class="kpi-value" id="kpi-qtd">595 un.</div>
+        <div class="kpi-sub">10 Transações Realizadas</div>
+      </div>
+    </section>
+
+    <!-- Charts Grid -->
+    <section class="charts-grid">
+      <!-- Doughnut Chart -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <h2 class="chart-title">Faturamento por Forma de Pagamento</h2>
+        </div>
+        <div class="chart-container">
+          <canvas id="paymentChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Bar Chart -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <h2 class="chart-title">Desempenho de Vendas por Produto (R$)</h2>
+        </div>
+        <div class="chart-container">
+          <canvas id="productChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Table Section -->
+    <section class="table-card">
+      <div class="chart-header">
+        <h2 class="chart-title">Detalhamento das Transações</h2>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>ID Venda</th>
+              <th>Produto</th>
+              <th>Qtd Vendida</th>
+              <th>Preço Unitário</th>
+              <th>Valor Bruto</th>
+              <th>Desconto</th>
+              <th>Valor Final</th>
+              <th>Forma de Pagamento</th>
+            </tr>
+          </thead>
+          <tbody id="sales-table-body">
+            <!-- Populated dynamically via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Dataset extracted directly from XPTO Excel Sales Record
+    const salesData = [
+      { id: "VND-001", product: "Papel A4 (Resma 500 fls)", qty: 10, unitPrice: 24.50, gross: 245.00, discount: 0.05, discountVal: 12.25, final: 232.75, payment: "PIX" },
+      { id: "VND-002", product: "Caneta Esferográfica Azul", qty: 100, unitPrice: 1.20, gross: 120.00, discount: 0.00, discountVal: 0.00, final: 120.00, payment: "Cartão" },
+      { id: "VND-003", product: "Fita Adesiva Durex Larga", qty: 25, unitPrice: 4.80, gross: 120.00, discount: 0.10, discountVal: 12.00, final: 108.00, payment: "Dinheiro" },
+      { id: "VND-004", product: "Lápis Preto HB nº 2", qty: 150, unitPrice: 0.80, gross: 120.00, discount: 0.00, discountVal: 0.00, final: 120.00, payment: "Cartão" },
+      { id: "VND-005", product: "Bloco Autoadesivo (Post-it)", qty: 40, unitPrice: 5.50, gross: 220.00, discount: 0.05, discountVal: 11.00, final: 209.00, payment: "PIX" },
+      { id: "VND-006", product: "Tesoura Multiuso Inox", qty: 15, unitPrice: 12.00, gross: 180.00, discount: 0.10, discountVal: 18.00, final: 162.00, payment: "Dinheiro" },
+      { id: "VND-007", product: "Papel A4 (Resma 500 fls)", qty: 5, unitPrice: 24.50, gross: 122.50, discount: 0.00, discountVal: 0.00, final: 122.50, payment: "Cartão" },
+      { id: "VND-008", product: "Caneta Esferográfica Azul", qty: 200, unitPrice: 1.20, gross: 240.00, discount: 0.05, discountVal: 12.00, final: 228.00, payment: "PIX" },
+      { id: "VND-009", product: "Fita Adesiva Durex Larga", qty: 30, unitPrice: 4.80, gross: 144.00, discount: 0.05, discountVal: 7.20, final: 136.80, payment: "PIX" },
+      { id: "VND-010", product: "Bloco Autoadesivo (Post-it)", qty: 20, unitPrice: 5.50, gross: 110.00, discount: 0.10, discountVal: 11.00, final: 99.00, payment: "Dinheiro" }
+    ];
+
+    // Helper functions
+    const formatCurrency = (value) => {
+      return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+    };
+
+    // Populate Table
+    const tableBody = document.getElementById('sales-table-body');
+    salesData.forEach(item => {
+      const row = document.createElement('tr');
+      
+      let payClass = 'pay-pix';
+      if(item.payment === 'Cartão') payClass = 'pay-card';
+      if(item.payment === 'Dinheiro') payClass = 'pay-cash';
+
+      row.innerHTML = `
+        <td><strong>${item.id}</strong></td>
+        <td>${item.product}</td>
+        <td>${item.qty} un.</td>
+        <td>${formatCurrency(item.unitPrice)}</td>
+        <td>${formatCurrency(item.gross)}</td>
+        <td>${item.discount > 0 ? (item.discount * 100) + '%' : '-'}</td>
+        <td class="text-green">${formatCurrency(item.final)}</td>
+        <td><span class="pay-tag ${payClass}">${item.payment}</span></td>
+      `;
+      tableBody.appendChild(row);
+    });
+
+    // Chart Options Configuration
+    Chart.defaults.color = '#8b949e';
+    Chart.defaults.font.family = 'Inter';
+
+    // 1. Doughnut Chart: Faturamento por Forma de Pagamento
+    const paymentTotals = { PIX: 0, Cartão: 0, Dinheiro: 0 };
+    salesData.forEach(item => {
+      paymentTotals[item.payment] += item.final;
+    });
+
+    const ctxPayment = document.getElementById('paymentChart').getContext('2d');
+    new Chart(ctxPayment, {
+      type: 'doughnut',
+      data: {
+        labels: ['PIX', 'Cartão', 'Dinheiro'],
+        datasets: [{
+          data: [
+            paymentTotals.PIX.toFixed(2),
+            paymentTotals['Cartão'].toFixed(2),
+            paymentTotals.Dinheiro.toFixed(2)
+          ],
+          backgroundColor: ['#2ea043', '#388bfd', '#d29922'],
+          borderColor: '#161b22',
+          borderWidth: 3,
+          hoverOffset: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              padding: 20,
+              font: { size: 12, weight: 500 }
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                return ` ${context.label}: ${formatCurrency(context.raw)}`;
+              }
+            }
+          }
+        },
+        cutout: '70%'
+      }
+    });
+
+    // 2. Bar Chart: Vendas por Produto (Faturamento)
+    const productTotals = {};
+    salesData.forEach(item => {
+      if (!productTotals[item.product]) {
+        productTotals[item.product] = 0;
+      }
+      productTotals[item.product] += item.final;
+    });
+
+    const productLabels = Object.keys(productTotals);
+    const productValues = Object.values(productTotals);
+
+    const ctxProduct = document.getElementById('productChart').getContext('2d');
+    new Chart(ctxProduct, {
+      type: 'bar',
+      data: {
+        labels: productLabels,
+        datasets: [{
+          label: 'Faturamento (R$)',
+          data: productValues.map(v => v.toFixed(2)),
+          backgroundColor: '#2ea043',
+          borderRadius: 6,
+          hoverBackgroundColor: '#3fb950'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                return ` Total: ${formatCurrency(context.raw)}`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: {
+              font: { size: 11 }
+            }
+          },
+          y: {
+            grid: { color: '#30363d' },
+            ticks: {
+              callback: function(value) {
+                return 'R$ ' + value;
+              }
+            }
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
